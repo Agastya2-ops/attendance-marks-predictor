@@ -2,8 +2,6 @@
 
 A simple linear regression app that predicts a student's final marks from the hours they attended.
 
-**Live demo:** https://Agastya2-ops.github.io/attendance-marks-predictor/
-
 ## What it does
 
 The app is a single static page with four sections:
