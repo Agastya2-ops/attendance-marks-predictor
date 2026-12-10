@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Attendance to marks predictor</title>
+<meta name="claude:search" content="A four-page linear regression app built on 992 cleaned student records: predict a final mark from attendance hours, explore the cleaned data and distributions, see how accurate the model is, and predict marks for a list of students at once. Similar to a grade calculator or study-hours predictor.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&family=Figtree:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#eef2f8;--grid:#d6dfee;--panel:#fff;--ink:#14213d;--muted:#5b6785;--pt:#1f8a8a;--hi:#ffd93d;--band:rgba(31,138,138,.12);--bd:#cfd8e8;--bar:#b9c6de;--warn:#b4540a;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0e1526;--grid:#1a2542;--panel:#162038;--ink:#e8edf7;--muted:#9aa7c4;--pt:#5cc8c0;--hi:#7a6612;--band:rgba(92,200,192,.14);--bd:#2a3858;--bar:#31416a;--warn:#f5b45c}}
+:root[data-theme="dark"]{--bg:#0e1526;--grid:#1a2542;--panel:#162038;--ink:#e8edf7;--muted:#9aa7c4;--pt:#5cc8c0;--hi:#7a6612;--band:rgba(92,200,192,.14);--bd:#2a3858;--bar:#31416a;--warn:#f5b45c}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.5 Figtree,system-ui,sans-serif;background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:28px 28px}
+main{max-width:1120px;margin:0 auto;padding:24px 20px 56px}
+h1,h2,.big,.stats b,.steps b{font-family:"Bricolage Grotesque",system-ui,sans-serif;letter-spacing:-.02em;margin:0}
+h1{font-size:1.35rem;font-weight:800}
+header{display:flex;flex-wrap:wrap;gap:12px 28px;align-items:center;justify-content:space-between;margin-bottom:26px}
+nav{display:flex;gap:6px;flex-wrap:wrap}
+nav a{color:var(--ink);text-decoration:none;font-weight:600;padding:6px 12px;border-radius:8px;border:1.5px solid transparent}
+nav a:hover{border-color:var(--bd)}
+nav a[aria-current]{background:linear-gradient(transparent 55%,var(--hi) 55%)}
+h2{font-size:1.05rem;font-weight:600;margin-bottom:12px}
+.pg{display:none}.pg.on{display:block}
+.pg>h2{font-size:clamp(1.6rem,3.4vw,2.2rem);font-weight:800;margin:0 0 4px}
+.sub{color:var(--muted);margin:0 0 22px;max-width:62ch}
+.grid{display:grid;grid-template-columns:minmax(0,400px) minmax(0,1fr);gap:20px;align-items:start}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:20px}
+@media(max-width:860px){.grid{grid-template-columns:1fr}}
+.card{background:var(--panel);border:1.5px solid var(--bd);border-radius:14px;padding:22px;min-width:0}
+.stack{display:grid;gap:20px;min-width:0}.mt{margin-top:20px}
+label{display:block;font-weight:600;font-size:.92rem;margin-bottom:6px}
+.row{display:flex;gap:12px;align-items:center}
+input[type=number],textarea{font:600 1.1rem "Bricolage Grotesque",sans-serif;color:var(--ink);background:var(--bg);border:1.5px solid var(--bd);border-radius:8px;padding:6px 10px}
+input[type=number]{width:96px}textarea{width:100%;min-height:90px;resize:vertical}
+input[type=range]{flex:1;accent-color:var(--pt);min-width:0}
+button{font:600 .95rem Figtree,sans-serif;color:var(--ink);background:var(--hi);border:1.5px solid var(--ink);border-radius:8px;padding:8px 16px;cursor:pointer}
+button:disabled{opacity:.4;cursor:default}
+:focus-visible{outline:3px solid var(--pt);outline-offset:2px}
+.out{margin:22px 0 8px;color:var(--muted);font-size:.92rem}
+.big{font-size:clamp(4rem,12vw,5.6rem);font-weight:800;line-height:1;display:inline;background:linear-gradient(transparent 58%,var(--hi) 58%);padding:0 6px 0 2px}
+.of{color:var(--muted);font-size:1.1rem}
+.range{margin:14px 0 4px;font-weight:600}
+.note{color:var(--muted);font-size:.9rem;margin:4px 0}
+.warn{color:var(--warn);font-weight:600}
+hr{border:0;border-top:1.5px dashed var(--bd);margin:20px 0}
+svg{width:100%;height:auto;display:block}
+svg text{fill:var(--muted);font:12px Figtree,sans-serif}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px}
+.stats b{display:block;font-size:1.6rem;font-weight:800}
+.stats span{color:var(--muted);font-size:.85rem}
+.steps{margin:0;padding:0;list-style:none;display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}
+.steps li{border-left:4px solid var(--pt);padding:2px 0 2px 12px}
+.steps b{display:block;font-size:1.3rem}.steps span{color:var(--muted);font-size:.88rem}
+.tw{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+th,td{text-align:right;padding:7px 12px;border-bottom:1px solid var(--bd);white-space:nowrap}
+th:first-child,td:first-child{text-align:left}th{font-weight:600;color:var(--muted);font-size:.88rem}
+code{background:var(--bg);padding:2px 7px;border-radius:6px;font-weight:600}
+</style>
+</head>
+<body>
+<main>
+<header><h1>Attendance → marks</h1>
+<nav aria-label="Pages"><a href="#predict">Predict</a><a href="#data">Explore data</a><a href="#model">Model</a><a href="#batch">Batch</a></nav></header>
+
+<section class="pg" id="p-predict">
+<h2>How many marks will attendance earn?</h2>
+<p class="sub">A straight-line model fitted to 992 students’ attendance hours and final marks. Move the slider to predict a new student.</p>
+<div class="grid">
+ <div class="card">
+  <label for="hn">Hours attended</label>
+  <div class="row"><input id="hn" type="number" min="0" max="120" step="0.5" value="45"><input id="hr" type="range" min="10" max="80" step="0.5" value="45" aria-label="Hours attended slider"></div>
+  <p class="out">Predicted final mark</p>
+  <div><span class="big" id="pm">–</span> <span class="of">/ 100</span></div>
+  <p class="range" id="pr"></p>
+  <p class="note" id="pp"></p>
+  <p class="note warn" id="px" hidden></p>
+  <hr>
+  <label for="tg">Working backwards: I want to score</label>
+  <div class="row"><input id="tg" type="number" min="35" max="100" step="1" value="75"><span id="th" class="note" style="margin:0"></span></div>
+ </div>
+ <div class="stack">
+  <div class="card"><h2>Every student and the trend line</h2>
+   <svg id="sc" role="img" aria-label="Scatter plot of attendance hours against final marks with regression line"></svg>
+   <p class="note">Each dot is a student. The dark line is the model and the yellow dot is your prediction.</p></div>
+ </div>
+</div>
+</section>
+
+<section class="pg" id="p-data">
+<h2>Explore the data</h2>
+<p class="sub">What was in the file, what was cleaned, and what the cleaned data looks like.</p>
+<div class="card"><h2>Cleaning steps</h2>
+ <ul class="steps">
+  <li><b>1,000</b><span>rows loaded, 2 columns: attendance hours and final marks</span></li>
+  <li><b>0</b><span>missing values and 0 duplicate rows</span></li>
+  <li><b>0</b><span>impossible values: all marks fall between 0 and 100</span></li>
+  <li><b>8</b><span>outliers removed: points far off the trend (beyond 1.5 × IQR of the residuals)</span></li>
+  <li><b>992</b><span>clean rows used to train the model</span></li>
+ </ul></div>
+<div class="card mt"><h2>Summary statistics (cleaned)</h2><div class="tw"><table id="ds"></table></div></div>
+<div class="card mt"><h2>Browse the rows</h2><div class="tw"><table id="tb"></table></div>
+ <div class="row" style="margin-top:14px"><button id="pv">Previous</button><button id="nx">Next</button><span class="note" id="pn" style="margin:0"></span></div></div>
+</section>
+
+<section class="pg" id="p-model">
+<h2>How good is the model?</h2>
+<p class="sub">Least squares draws the line that keeps the squared gaps to every student as small as possible.</p>
+<div class="card"><p style="margin:0 0 16px">Equation: <code id="eq"></code></p><div class="stats" id="st"></div></div>
+<div class="card mt"><h2>Tested on students it hasn’t seen</h2>
+ <p class="note" style="margin-bottom:14px">The line was fitted on 80% of the students and then scored on the other 20%. Similar numbers on both sides mean it isn’t just memorising.</p>
+ <div class="stats" id="tt"></div></div>
+<div class="card mt"><h2>In plain words</h2>
+ <p style="margin:0">Attendance is a strong guide to marks, but not the whole story. Two students with the same hours can still differ by about 5 marks either way, because of things this data doesn’t capture.</p></div>
+<p class="note mt">Correlation does not prove cause. Predictions are only reliable for 10 to 80 hours, the range this data covers.</p>
+</section>
+
+<section class="pg" id="p-batch">
+<h2>Predict for many students</h2>
+<p class="sub">Paste attendance hours separated by commas, spaces or new lines. Each gets its own prediction.</p>
+<div class="card"><label for="bi">Hours attended</label><textarea id="bi">12, 25, 38, 45, 52, 60, 72, 80</textarea>
+ <p style="margin:12px 0 0"><button id="bg">Predict all</button></p></div>
+<div class="card mt"><h2>Predictions</h2><div class="tw"><table id="bt"></table></div>
+ <p class="note" style="margin-top:12px">Bands are illustrative: 75+ Distinction, 60 to 74 Merit, 50 to 59 Pass, below 50 Needs support.</p></div>
+</section>
+</main>
+<script>
+const D="362,590;766,716;612,725;519,690;209,533;209,559;141,512;706,776;521,657;596,615;114,479;779,800;683,755;249,460;227,460;228,567;313,554;467,668;402,603;304,553;528,711;198,473;304,557;356,555;419,588;650,709;240,531;460,606;515,720;132,422;525,653;219,488;146,545;764,792;776,840;666,659;313,570;168,529;579,694;408,657;185,467;447,694;124,577;736,750;281,518;564,755;318,638;464,606;483,620;229,501;779,722;643,675;758,729;726,725;518,658;745,784;162,558;237,469;132,515;328,553;372,584;290,579;680,684;350,594;297,557;480,665;199,514;662,854;152,444;791,769;641,689;239,492;104,420;671,795;595,768;610,677;640,678;152,500;351,548;181,522;704,762;536,592;332,643;144,562;318,528;328,544;611,720;546,690;721,794;431,716;184,483;599,660;632,647;493,610;640,718;446,713;466,607;399,611;118,458;176,547;122,587;546,646;320,536;456,680;735,802;274,630;387,623;629,696;260,560;154,532;303,592;213,532;751,829;666,791;543,741;710,787;663,723;231,523;725,823;478,598;665,751;727,744;323,563;177,552;260,539;399,602;673,668;702,789;105,485;458,737;392,581;256,539;184,504;336,647;760,775;326,577;463,662;592,705;354,555;780,800;774,840;276,487;448,631;311,520;299,609;126,387;527,635;452,645;136,546;295,544;736,740;268,628;201,428;443,511;790,817;269,510;570,634;633,752;266,545;610,677;357,515;543,715;544,704;475,633;163,574;685,689;324,486;231,481;128,462;514,669;574,675;112,473;458,567;258,602;552,672;222,567;584,709;371,608;756,806;196,520;339,602;179,556;747,784;714,792;281,536;562,753;672,702;489,734;471,633;269,463;165,489;728,730;730,807;543,639;337,546;344,478;608,682;728,643;721,681;646,761;549,714;159,501;213,458;729,762;524,662;106,395;171,561;564,726;104,441;213,508;484,652;584,590;556,666;257,494;598,649;266,519;328,654;622,743;555,649;694,776;560,750;498,695;166,486;357,546;286,578;271,555;781,835;375,619;724,815;542,644;656,794;452,636;504,756;445,588;237,605;606,713;296,516;117,434;552,660;224,533;758,805;768,755;740,769;359,687;111,542;750,797;400,602;777,794;774,818;697,697;306,540;370,501;696,768;322,593;219,485;490,724;755,716;587,620;499,661;168,536;530,749;793,774;198,553;463,630;714,748;618,754;588,727;592,617;352,650;306,622;667,702;667,753;707,778;739,783;458,602;451,592;659,728;555,736;591,723;657,710;723,800;363,639;166,396;505,634;125,407;426,548;480,698;301,527;514,674;121,458;126,487;676,742;352,512;189,544;466,608;639,642;251,504;536,743;160,522;136,451;472,618;478,623;546,777;608,723;783,813;461,682;326,575;657,715;290,535;407,600;155,476;118,495;774,790;685,779;587,690;386,597;221,411;210,551;275,555;484,692;562,786;296,541;768,840;616,656;488,675;528,611;394,566;273,632;349,565;630,726;110,498;181,515;132,474;128,482;699,870;593,693;432,626;168,537;444,677;431,675;221,543;404,545;379,671;531,608;545,687;132,428;362,578;538,686;452,642;700,771;561,761;214,530;149,462;550,723;119,519;510,594;758,809;503,686;372,571;550,744;421,603;482,647;759,771;370,586;773,732;734,695;237,598;149,432;170,436;113,349;166,451;578,623;150,557;323,612;691,711;116,571;670,784;297,532;588,808;540,601;714,675;614,758;662,853;297,618;224,540;625,742;665,775;793,835;389,608;360,585;644,719;339,532;752,762;701,666;400,595;626,663;628,659;172,495;732,836;454,673;678,661;324,512;727,810;372,537;108,443;734,794;164,434;324,567;765,716;765,753;501,667;542,592;414,629;305,552;330,593;571,697;627,782;654,733;653,705;164,488;446,650;140,473;485,644;409,569;721,728;346,503;182,578;200,438;633,682;533,630;171,530;159,465;591,758;151,442;675,752;594,655;157,586;159,420;791,811;362,613;359,600;669,725;763,775;790,797;627,706;363,630;158,590;644,694;491,577;397,594;734,896;178,449;445,704;108,538;428,586;139,498;183,573;182,472;554,667;622,682;508,603;774,754;362,520;300,552;708,716;256,540;774,709;108,471;779,831;130,365;724,781;469,696;795,737;152,560;488,665;778,754;466,630;541,698;587,697;418,636;539,624;509,663;731,695;132,460;297,503;765,746;723,823;419,664;534,698;294,492;232,500;425,673;347,581;509,770;154,497;782,801;790,780;589,701;475,630;317,594;670,783;579,650;214,440;738,677;676,763;765,727;608,596;529,684;393,721;753,776;706,795;132,470;118,454;364,628;667,719;791,809;205,519;516,624;367,633;779,781;690,707;687,770;428,569;390,597;291,545;140,524;705,776;669,733;800,841;798,868;489,672;638,720;761,715;695,694;273,521;415,577;190,486;768,787;524,689;260,526;570,709;533,670;351,477;180,443;570,678;464,572;641,750;464,709;696,809;486,632;493,721;714,764;382,574;194,466;120,445;629,695;534,676;593,704;249,525;196,520;110,515;345,620;513,582;406,650;733,698;344,561;460,571;649,634;378,616;536,706;704,723;765,653;203,474;749,794;444,548;281,550;421,610;786,822;445,628;330,516;543,732;268,526;153,475;190,448;190,473;206,459;197,490;549,760;227,445;342,490;728,837;432,605;567,650;221,562;235,487;129,556;218,543;295,523;224,620;162,451;184,529;422,626;244,587;355,656;452,628;583,654;128,487;660,696;540,770;157,485;712,738;745,782;143,404;294,498;664,792;624,679;229,462;246,550;359,639;439,656;533,716;358,541;424,541;623,787;126,447;277,526;599,766;727,791;458,652;472,744;175,455;413,653;473,639;270,548;288,621;364,607;114,484;326,616;248,506;329,523;184,440;723,663;516,761;575,632;652,715;449,611;161,496;476,679;511,698;622,682;402,593;189,509;299,537;354,657;552,701;500,686;349,608;791,854;524,671;266,468;171,506;207,471;272,510;212,536;231,577;300,551;221,526;728,849;156,490;467,764;387,622;788,706;178,527;378,608;779,854;706,787;672,729;280,479;220,499;568,642;751,746;490,674;500,734;296,568;639,660;231,538;327,623;398,568;455,621;270,536;180,451;527,696;302,545;507,674;208,460;437,596;473,672;136,450;336,654;194,477;144,483;793,843;326,492;667,645;278,463;577,752;632,688;517,786;430,587;388,603;344,649;751,876;681,844;776,848;187,545;612,735;757,817;227,486;146,432;619,709;502,643;689,722;198,534;657,776;241,525;215,581;215,450;670,725;566,647;466,540;351,572;714,751;375,663;672,767;407,552;364,675;424,673;311,585;623,700;452,578;262,513;730,819;369,679;480,717;734,743;537,612;182,498;758,690;539,686;334,560;198,475;656,648;534,693;473,610;726,704;206,502;318,648;274,620;621,688;124,432;499,673;634,667;714,772;340,608;675,799;177,484;692,736;189,451;378,548;658,718;205,521;260,576;606,663;604,777;549,661;586,692;480,603;276,417;342,615;227,550;736,754;508,658;381,616;423,534;763,755;207,543;510,592;454,642;528,596;113,480;710,754;752,696;496,706;588,657;746,732;595,708;207,561;503,601;525,665;397,620;616,742;754,786;748,756;416,566;179,494;789,741;187,516;745,818;709,636;463,581;514,688;379,692;138,470;335,531;662,722;103,520;333,534;379,549;476,614;744,724;342,577;343,653;616,724;417,596;257,514;417,530;199,544;224,508;449,615;740,785;354,539;506,632;543,729;109,460;564,610;225,558;773,753;204,596;390,649;160,458;798,863;452,629;517,701;147,498;625,670;247,491;729,816;244,505;234,497;126,415;430,636;495,751;146,420;643,723;417,679;467,630;408,627;380,537;492,667;209,495;227,563;703,811;762,911;361,610;290,561;551,685;386,575;118,476;209,490;601,709;561,746;119,409;255,585;262,597;570,679;114,351;173,456;660,795;225,511;557,628;267,508;170,527;270,562;606,691;699,731;681,721;378,543;568,765;244,506;305,614;727,840;109,504;160,458;246,543;119,458;227,468;508,670;395,538;725,822;672,713;339,580;282,555;366,570;513,686;288,520;537,712;387,526;486,650;405,700;306,503;764,748;634,743;198,508;708,772;441,645;726,795;660,785;398,619;116,446;288,578;479,735;543,665;280,492;198,554;684,736;789,686;468,676;220,483;291,541;113,473;740,780;182,527;504,630;292,572;488,631;556,715;681,771;244,476;108,508;196,471;730,805;712,774;518,751;520,649;566,665;223,510;740,755;393,637;368,503;463,579;133,413;216,556;617,794;158,474;522,653;272,539;372,644;302,505;349,586;603,750;308,579;496,658;433,667;756,812;613,674;250,434;122,486;284,610;517,651;136,516;448,704;518,725;334,649;640,757;175,491;153,396;610,693;447,581;582,800;404,593;272,542;673,764;660,732;586,778;290,514;513,666;353,539;164,416;742,740;196,496;765,761;412,572".split(";").map(s=>s.split(",").map(v=>v/10)),X=D.map(d=>d[0]),Y=D.map(d=>d[1]),n=X.length;
+const $=id=>document.getElementById(id),mean=v=>v.reduce((s,q)=>s+q,0)/v.length;
+const fit=(xs,ys)=>{const mx=mean(xs),my=mean(ys);let p=0,q=0;xs.forEach((x,i)=>{p+=(x-mx)*(ys[i]-my);q+=(x-mx)**2});const b=p/q;return{a:my-b*mx,b}};
+const ev=(m,xs,ys)=>{const my=mean(ys);let e=0,t=0;xs.forEach((x,i)=>{e+=(ys[i]-m.a-m.b*x)**2;t+=(ys[i]-my)**2});return{r2:1-e/t,rmse:Math.sqrt(e/(xs.length-2))}};
+const M=fit(X,Y),{a,b}=M,F=ev(M,X,Y),half=1.96*F.rmse,pred=h=>Math.min(100,a+b*h);
+const grade=p=>p>=75?"Distinction":p>=60?"Merit":p>=50?"Pass":"Needs support";
+const tile=(v,l)=>`<div><b>${v}</b><span>${l}</span></div>`;
+$("eq").textContent=`marks = ${a.toFixed(1)} + ${b.toFixed(3)} × hours`;
+$("st").innerHTML=tile((F.r2*100).toFixed(0)+"%","of the variation in marks is explained (R²)")+tile("±"+F.rmse.toFixed(1),"typical error in marks (RMSE)")+tile("+"+(b*10).toFixed(1),"marks gained per extra 10 hours")+tile(n,"students in the fit");
+const tr=[],te=[];D.forEach((d,i)=>(i%5?tr:te).push(d));
+const col=(r,k)=>r.map(d=>d[k]),M2=fit(col(tr,0),col(tr,1)),T1=ev(M2,col(tr,0),col(tr,1)),T2=ev(M2,col(te,0),col(te,1));
+$("tt").innerHTML=tile((T1.r2*100).toFixed(0)+"%",`R² on ${tr.length} training students`)+tile((T2.r2*100).toFixed(0)+"%",`R² on ${te.length} unseen students`)+tile("±"+T1.rmse.toFixed(1),"training error")+tile("±"+T2.rmse.toFixed(1),"unseen error");
+
+function plot(id,o){const W=640,H=o.h||380,m={l:46,r:14,t:12,b:40},sx=v=>m.l+(v-o.x[0])/(o.x[1]-o.x[0])*(W-m.l-m.r),sy=v=>H-m.b-(v-o.y[0])/(o.y[1]-o.y[0])*(H-m.t-m.b);
+ let s="";o.xt.forEach(v=>s+=`<line x1="${sx(v)}" x2="${sx(v)}" y1="${m.t}" y2="${H-m.b}" stroke="var(--grid)"/><text x="${sx(v)}" y="${H-m.b+18}" text-anchor="middle">${v}</text>`);
+ o.yt.forEach(v=>s+=`<line y1="${sy(v)}" y2="${sy(v)}" x1="${m.l}" x2="${W-m.r}" stroke="var(--grid)"/><text x="${m.l-8}" y="${sy(v)+4}" text-anchor="end">${v}</text>`);
+ s+=`<text x="${(W+m.l)/2}" y="${H-6}" text-anchor="middle">${o.xl}</text><text transform="translate(12 ${H/2}) rotate(-90)" text-anchor="middle">${o.yl}</text>`+(o.pre?o.pre(sx,sy):"");
+ s+=o.pts.map(p=>`<circle cx="${sx(p[0]).toFixed(1)}" cy="${sy(p[1]).toFixed(1)}" r="2.6" fill="var(--pt)" opacity=".55"/>`).join("")+(o.post?o.post(sx,sy):"");
+ $(id).setAttribute("viewBox",`0 0 ${W} ${H}`);$(id).innerHTML=s+`<g id="${id}d"></g>`;return{sx,sy,H,m}}
+function hist(id,arr,lo,hi,st,tk,mk){const W=640,H=170,bins=[];for(let k=lo;k<hi;k+=st)bins.push([k,arr.filter(v=>v>=k&&v<k+st).length]);
+ const mc=Math.max(...bins.map(q=>q[1])),hx=v=>20+(v-lo)/(hi-lo)*(W-40),hy=c=>H-28-c/mc*(H-48);
+ let s=bins.map(([k,c])=>`<rect x="${hx(k)+1}" y="${hy(c)}" width="${hx(k+st)-hx(k)-2}" height="${H-28-hy(c)}" fill="var(--bar)" rx="2"/>`).join("");
+ for(let v=lo;v<=hi;v+=tk)s+=`<text x="${hx(v)}" y="${H-8}" text-anchor="middle">${v}</text>`;
+ $(id).setAttribute("viewBox",`0 0 ${W} ${H}`);$(id).innerHTML=s+`<g id="${id}d"></g>`;return hx}
+const P=plot("sc",{x:[5,85],y:[25,100],xt:[10,20,30,40,50,60,70,80],yt:[30,40,50,60,70,80,90,100],xl:"Hours attended",yl:"Final marks",pts:D,
+ post:(sx,sy)=>`<line x1="${sx(5)}" y1="${sy(a+b*5)}" x2="${sx(85)}" y2="${sy(a+b*85)}" stroke="var(--ink)" stroke-width="2.5"/>`});
+
+const q=(s,p)=>{const i=(s.length-1)*p,f=Math.floor(i);return s[f]+(s[Math.min(f+1,s.length-1)]-s[f])*(i-f)};
+const desc=(nm,v)=>{const s=[...v].sort((x,y)=>x-y),mu=mean(v),sd=Math.sqrt(v.reduce((t,z)=>t+(z-mu)**2,0)/(v.length-1));return`<tr><td>${nm}</td>`+[v.length,mu,sd,s[0],q(s,.25),q(s,.5),q(s,.75),s[s.length-1]].map((z,i)=>`<td>${i?z.toFixed(1):z}</td>`).join("")+"</tr>"};
+$("ds").innerHTML="<tr><th></th><th>Count</th><th>Mean</th><th>Std dev</th><th>Min</th><th>25%</th><th>Median</th><th>75%</th><th>Max</th></tr>"+desc("Attendance hours",X)+desc("Final marks",Y);
+let pg=0;const PS=10;
+function table(){const r=D.slice(pg*PS,pg*PS+PS);
+ $("tb").innerHTML="<tr><th>Row</th><th>Hours</th><th>Actual marks</th><th>Predicted</th><th>Gap</th></tr>"+r.map((d,i)=>{const p=a+b*d[0];return`<tr><td>${pg*PS+i+1}</td><td>${d[0].toFixed(1)}</td><td>${d[1].toFixed(1)}</td><td>${p.toFixed(1)}</td><td>${(d[1]-p).toFixed(1)}</td></tr>`}).join("");
+ $("pn").textContent=`Rows ${pg*PS+1} to ${pg*PS+r.length} of ${n}`;$("pv").disabled=!pg;$("nx").disabled=(pg+1)*PS>=n}
+$("pv").onclick=()=>{pg--;table()};$("nx").onclick=()=>{pg++;table()};table();
+
+function update(h){h=Math.max(0,Math.min(120,h||0));const p=pred(h),pc=Y.filter(v=>v<p).length/n*100;
+ $("pm").textContent=p.toFixed(1);
+ $("pr").textContent=`${grade(p)}. Most students like this score between ${Math.max(0,p-half).toFixed(0)} and ${Math.min(100,p+half).toFixed(0)}.`;
+ $("pp").textContent=`Higher than about ${Math.round(pc)}% of students in the data.`;
+ const out=h<10||h>80;$("px").hidden=!out;if(out)$("px").textContent="This is outside the 10 to 80 hours the model learned from, so treat it as a rough guess.";
+ const{sx,sy,H,m}=P;$("scd").innerHTML=`<line x1="${sx(h)}" x2="${sx(h)}" y1="${sy(p)}" y2="${H-m.b}" stroke="var(--ink)" stroke-dasharray="4 4"/><line x1="${m.l}" x2="${sx(h)}" y1="${sy(p)}" y2="${sy(p)}" stroke="var(--ink)" stroke-dasharray="4 4"/><circle cx="${sx(h)}" cy="${sy(p)}" r="8" fill="var(--hi)" stroke="var(--ink)" stroke-width="2.5"/>`}
+const sync=(h,s)=>{if(s!==$("hn"))$("hn").value=h;if(s!==$("hr"))$("hr").value=h;update(h)};
+$("hn").oninput=e=>sync(+e.target.value,e.target);$("hr").oninput=e=>sync(+e.target.value,e.target);
+$("tg").oninput=goal;function goal(){const h=(+$("tg").value-a)/b;$("th").textContent=isNaN(h)?"":h<10?"about 10 hours or fewer would do":h>80?`needs about ${h.toFixed(0)} hours, beyond the data`:`attend about ${h.toFixed(0)} hours`}
+function batch(){const v=$("bi").value.split(/[\s,;]+/).map(Number).filter(z=>z===z&&z>=0&&$("bi").value.trim());
+ $("bt").innerHTML=v.length?"<tr><th>Hours</th><th>Predicted</th><th>Likely range</th><th>Band</th></tr>"+v.map(h=>{const p=pred(h);return`<tr><td>${h}${h<10||h>80?" *":""}</td><td>${p.toFixed(1)}</td><td>${Math.max(0,p-half).toFixed(0)} to ${Math.min(100,p+half).toFixed(0)}</td><td>${grade(p)}</td></tr>`}).join("")+(v.some(h=>h<10||h>80)?'<tr><td colspan="4" class="note">* outside the 10 to 80 hour range of the data</td></tr>':""):"<tr><td>Enter at least one number of hours above.</td></tr>"}
+$("bg").onclick=batch;
+function route(){let p=location.hash.slice(1);if(!$("p-"+p))p="predict";document.querySelectorAll(".pg").forEach(s=>s.classList.toggle("on",s.id==="p-"+p));
+ document.querySelectorAll("nav a").forEach(l=>l.toggleAttribute("aria-current",l.hash==="#"+p));scrollTo(0,0)}
+addEventListener("hashchange",route);goal();update(45);batch();route();
+</script>
+</body>
+</html>
